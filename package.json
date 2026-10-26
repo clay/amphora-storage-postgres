@@ -9,7 +9,7 @@
     "integration-ci": "npx jest --forceExit --runInBand tests/integration.test.js",
     "jest": "jest --testPathIgnorePatterns tests/*",
     "test": "npm run eslint && npm run jest",
-    "release": "./.circleci/scripts/release.sh"
+    "release": "./scripts/release.sh"
   },
   "repository": {
     "type": "git",
@@ -30,7 +30,6 @@
     "postgres-migrations": "^5.3.0"
   },
   "devDependencies": {
-    "coveralls": "^3.0.1",
     "eslint": "^5.0.1",
     "jest": "^23.6.0"
   }

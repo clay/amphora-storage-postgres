@@ -35,7 +35,9 @@ describe('services/setup', () => {
 
   test('it logs when it cannot connect to Redis', () => {
     postgres.setup.mockResolvedValue({ server: 'localhost:5432' });
-    redis.createClient.mockResolvedValue(Promise.reject(new Error()));
+    // not mockResolvedValue(Promise.reject(...)): that rejects right away, and when setup() doesn't call
+    // createClient (the cache is off) nothing handles it, which ends the process on Node 15+
+    redis.createClient.mockRejectedValue(new Error());
 
     return setup()
       .catch(() => {
