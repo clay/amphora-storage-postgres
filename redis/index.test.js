@@ -27,6 +27,8 @@ var { createClient, get, put, batch, del, stubClient } = require('./index'),
     getAsync: jest.fn()
   };
 
+jest.mock('ioredis');
+
 beforeEach(() => {
   var pipelineExec = jest.fn();
 
@@ -129,12 +131,10 @@ describe('redis', () => {
 
   describe('createClient', () => {
     test('creates a redis client if there is a redis url set', () => {
-      redis.createClient = jest.fn();
-      redis.createClient.mockReturnValue(CLIENT);
-
       return createClient('redis://localhost:6379')
         .then(resp => {
           expect(resp).toHaveProperty('server', 'redis://localhost:6379');
+          expect(redis).toHaveBeenCalledWith('redis://localhost:6379');
         });
     });
 

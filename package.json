@@ -6,8 +6,8 @@
   "scripts": {
     "eslint": "eslint --max-warnings 0 postgres redis services",
     "integration": "./tests/integration.sh",
-    "integration-ci": "npx jest --forceExit --runInBand tests/integration.test.js",
-    "jest": "jest --testPathIgnorePatterns tests/*",
+    "integration-ci": "jest --runInBand --coverage=false --testPathIgnorePatterns /node_modules/ -- tests/integration.test.js",
+    "jest": "jest",
     "test": "npm run eslint && npm run jest",
     "release": "./scripts/release.sh"
   },
@@ -30,6 +30,6 @@
   },
   "devDependencies": {
     "eslint": "^5.0.1",
-    "jest": "^23.6.0"
+    "jest": "^30.5.2"
   }
 }
