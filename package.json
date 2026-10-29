@@ -3,6 +3,14 @@
   "version": "2.1.1",
   "description": "A storage module for Amphora that leverages Postgres and Redis",
   "main": "index.js",
+  "files": [
+    "index.js",
+    "postgres/*.js",
+    "redis/*.js",
+    "services/*.js",
+    "services/migrations/*.sql",
+    "!**/*.test.js"
+  ],
   "scripts": {
     "eslint": "eslint --max-warnings 0 postgres redis services",
     "integration": "./tests/integration.sh",
