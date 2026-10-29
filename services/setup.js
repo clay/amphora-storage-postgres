@@ -19,7 +19,7 @@ function logConnectionSuccess(name, resp) {
  * @param  {Error} err
  */
 function logConnectionError(err) {
-  log('error', err.message, { stack: err.stack });
+  log('error', err.message, { stack: err.stack, error: err });
 }
 
 /**

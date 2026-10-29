@@ -92,7 +92,7 @@ function baseQuery(key) {
   if (!table) {
     const e = new Error(`Attempted to query for key ${key} without a table name`);
 
-    log('warn', e.message, { stack: e.stack, action: 'postgres-base-query' });
+    log('warn', e.message, { stack: e.stack, error: e, action: 'postgres-base-query' });
   }
 
   return schema

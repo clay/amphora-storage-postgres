@@ -114,6 +114,7 @@ describe('postgres/client', () => {
       if (key === 'nymag.com/_nontable') {
         expect(mockLog.mock.calls.length).toBe(1);
         expect(mockLog.mock.calls[0][0]).toBe('warn');
+        expect(mockLog.mock.calls[0][2]).toMatchObject({ action: 'postgres-base-query', error: expect.any(Error), stack: expect.any(String) });
       } else {
         expect(mockLog.mock.calls.length).toBe(0);
       }

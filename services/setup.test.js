@@ -28,7 +28,7 @@ describe('services/setup', () => {
 
     return setup(true).then(() => {
       expect(postgres.setup.mock.calls.length).toBe(1);
-      expect(logger).toHaveBeenCalledWith('error', 'no postgres', { stack: expect.any(String) });
+      expect(logger).toHaveBeenCalledWith('error', 'no postgres', { stack: expect.any(String), error: expect.any(Error) });
     });
   });
 
@@ -39,7 +39,7 @@ describe('services/setup', () => {
     return setup(true).then(() => {
       expect(redis.createClient.mock.calls.length).toBe(1);
       expect(postgres.setup.mock.calls.length).toBe(1);
-      expect(logger).toHaveBeenCalledWith('error', 'no redis', { stack: expect.any(String) });
+      expect(logger).toHaveBeenCalledWith('error', 'no redis', { stack: expect.any(String), error: expect.any(Error) });
     });
   });
 
@@ -57,7 +57,7 @@ describe('services/setup', () => {
     postgres.setup.mockResolvedValue(undefined);
 
     return setup(false).then(() => {
-      expect(logger).toHaveBeenCalledWith('error', expect.stringContaining('server'), { stack: expect.any(String) });
+      expect(logger).toHaveBeenCalledWith('error', expect.stringContaining('server'), { stack: expect.any(String), error: expect.any(TypeError) });
     });
   });
 });

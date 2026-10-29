@@ -23,7 +23,7 @@ describe('services/errors', () => {
       logGenericError(__filename)(error);
 
       expect(logger.mock.calls.length).toBe(1);
-      expect(logger).toHaveBeenCalledWith('error', 'Some error', { file: __filename });
+      expect(logger).toHaveBeenCalledWith('error', 'Some error', { file: __filename, error });
     });
   });
 });

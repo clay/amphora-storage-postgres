@@ -24,7 +24,7 @@ function notFoundError(key) {
  * @return {function}
  */
 function logGenericError(file) {
-  return (err) => log('error', err.message, { file });
+  return (err) => log('error', err.message, { file, error: err });
 }
 
 module.exports.notFoundError = notFoundError;
