@@ -64,6 +64,13 @@ function get(key) {
     return bluebird.reject(notFoundError(key));
   }
 
+  // put() only writes published data, uris and users, so every other key is a miss without asking Redis:
+  // that saves a round trip on each read of a draft, and those reads do not wait on a Redis that is down
+  // (a call to Redis waits about 10 s for it to give up). A key that is not a string is still sent as before.
+  if (typeof key === 'string' && !shouldProcess(key)) {
+    return bluebird.reject(notFoundError(key));
+  }
+
   return module.exports.client.getAsync(key)
     .then(data => data || bluebird.reject(notFoundError(key)));
 }
