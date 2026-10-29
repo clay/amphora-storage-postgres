@@ -5,11 +5,14 @@ const { notFoundError, logGenericError, setLog } = require('./errors'),
 
 describe('services/errors', () => {
   describe('notFoundError', () => {
-    const result = notFoundError('somekey');
+    test('makes an Error that carries the key', () => {
+      const result = notFoundError('somekey');
 
-    expect(result).toBeInstanceOf(Error);
-    expect(result.name).toEqual('NotFoundError');
-    expect(result.key).toEqual('somekey');
+      expect(result).toBeInstanceOf(Error);
+      expect(result.name).toEqual('NotFoundError');
+      expect(result.key).toEqual('somekey');
+      expect(result.message).toEqual('Key not found in database: somekey');
+    });
   });
 
   describe('logGenericError', () => {

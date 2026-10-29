@@ -327,7 +327,7 @@ describe('postgres/client', () => {
 
       client.setClient(knex);
 
-      return client.onConflictPut(putObj, schema, tableName).then((data) => {
+      return client.onConflictPut(putObj, schema, tableName).then((result) => {
         expect(withSchema.mock.calls.length).toBe(1);
         expect(withSchema.mock.calls[0][0]).toBe(schema);
         expect(table.mock.calls.length).toBe(1);
@@ -339,7 +339,7 @@ describe('postgres/client', () => {
         expect(raw.mock.calls.length).toBe(1);
         expect(raw.mock.calls[0][0]).toBe('? ON CONFLICT (id) DO ? returning *');
         expect(raw.mock.calls[0][1]).toEqual(['insert sql', 'update sql']);
-        expect(data).toEqual(data);
+        expect(result).toEqual(putObj);
       });
     });
 
@@ -354,7 +354,7 @@ describe('postgres/client', () => {
 
       client.setClient(knex);
 
-      return client.onConflictPut(putObj, null, tableName).then((data) => {
+      return client.onConflictPut(putObj, null, tableName).then((result) => {
         expect(withSchema.mock.calls.length).toBe(0);
         expect(table.mock.calls.length).toBe(1);
         expect(table.mock.calls[0][0]).toBe(tableName);
@@ -365,7 +365,7 @@ describe('postgres/client', () => {
         expect(raw.mock.calls.length).toBe(1);
         expect(raw.mock.calls[0][0]).toBe('? ON CONFLICT (id) DO ? returning *');
         expect(raw.mock.calls[0][1]).toEqual(['insert sql', 'update sql']);
-        expect(data).toEqual(data);
+        expect(result).toEqual(putObj);
       });
     });
   });
@@ -512,7 +512,7 @@ describe('postgres/client', () => {
 
       client.setClient(knex);
 
-      return client.put(key, data).then((data) => {
+      return client.put(key, data).then((result) => {
         expect(withSchema.mock.calls.length).toBe(1);
         expect(table.mock.calls.length).toBe(1);
         expect(table.mock.calls[0][0]).toBe(tableName);
@@ -523,7 +523,7 @@ describe('postgres/client', () => {
         expect(raw.mock.calls.length).toBe(1);
         expect(raw.mock.calls[0][0]).toBe('? ON CONFLICT (id) DO ? returning *');
         expect(raw.mock.calls[0][1]).toEqual(['insert sql', 'update sql']);
-        expect(data).toEqual(data);
+        expect(result).toEqual(data);
       });
     });
 
@@ -533,17 +533,18 @@ describe('postgres/client', () => {
 
       client.setClient(knex);
 
-      return client.put(key, data).then((data) => {
+      return client.put(key, data).then((result) => {
         expect(table.mock.calls.length).toBe(1);
         expect(table.mock.calls[0][0]).toBe(tableName);
         expect(insert.mock.calls.length).toBe(1);
-        expect(insert.mock.calls[0][0]).toEqual({ id: key, data });
+        // a list is wrapped, so that it is stored as an object
+        expect(insert.mock.calls[0][0]).toEqual({ id: key, data: { _value: data } });
         expect(queryBuilder.mock.calls.length).toBe(1);
         expect(update.mock.calls.length).toBe(1);
         expect(raw.mock.calls.length).toBe(1);
         expect(raw.mock.calls[0][0]).toBe('? ON CONFLICT (id) DO ? returning *');
         expect(raw.mock.calls[0][1]).toEqual(['insert sql', 'update sql']);
-        expect(data).toEqual(data);
+        expect(result).toEqual({ _value: data });
       });
     });
 
@@ -553,7 +554,7 @@ describe('postgres/client', () => {
 
       client.setClient(knex);
 
-      return client.put(key, data).then((data) => {
+      return client.put(key, data).then((result) => {
         expect(table.mock.calls.length).toBe(1);
         expect(table.mock.calls[0][0]).toBe(tableName);
         expect(insert.mock.calls.length).toBe(1);
@@ -563,7 +564,7 @@ describe('postgres/client', () => {
         expect(raw.mock.calls.length).toBe(1);
         expect(raw.mock.calls[0][0]).toBe('? ON CONFLICT (id) DO ? returning *');
         expect(raw.mock.calls[0][1]).toEqual(['insert sql', 'update sql']);
-        expect(data).toEqual(data);
+        expect(result).toEqual(data);
       });
     });
   });
@@ -591,7 +592,7 @@ describe('postgres/client', () => {
 
       client.setClient(knex);
 
-      return client.putMeta(key, meta).then((data) => {
+      return client.putMeta(key, meta).then((result) => {
         expect(withSchema.mock.calls.length).toBe(1);
         expect(table.mock.calls.length).toBe(1);
         expect(table.mock.calls[0][0]).toBe(tableName);
@@ -602,7 +603,7 @@ describe('postgres/client', () => {
         expect(raw.mock.calls.length).toBe(1);
         expect(raw.mock.calls[0][0]).toBe('? ON CONFLICT (id) DO ? returning *');
         expect(raw.mock.calls[0][1]).toEqual(['insert sql', 'update sql']);
-        expect(data).toEqual(data);
+        expect(result).toEqual(meta);
       });
     });
   });

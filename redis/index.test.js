@@ -76,10 +76,7 @@ describe('redis', () => {
     test('Rejects with a NotFoundError if there is no redis client', () => {
       stubClient();
 
-      return get('someKey')
-        .catch((err) => {
-          expect(err.name).toEqual('NotFoundError');
-        });
+      return expect(get('someKey')).rejects.toMatchObject({ name: 'NotFoundError', key: 'someKey' });
     });
 
     test('retrieves data from Redis', () => {
@@ -92,11 +89,15 @@ describe('redis', () => {
 
     test('rejects with a NotFoundError if the key does not exist', () => {
       CLIENT.getAsync.mockResolvedValue(undefined);
-      return get('somekey')
-        .catch((err) => {
-          expect(CLIENT.getAsync.mock.calls.length).toBe(1);
-          expect(err.name).toEqual('NotFoundError');
-        });
+
+      return expect(get('somekey')).rejects.toMatchObject({ name: 'NotFoundError', key: 'somekey' })
+        .then(() => expect(CLIENT.getAsync.mock.calls.length).toBe(1));
+    });
+
+    test('rejects with a NotFoundError if the cached value is an empty string', () => {
+      CLIENT.getAsync.mockResolvedValue('');
+
+      return expect(get('somekey')).rejects.toMatchObject({ name: 'NotFoundError' });
     });
   });
 
@@ -134,15 +135,13 @@ describe('redis', () => {
       return createClient('redis://localhost:6379')
         .then(resp => {
           expect(resp).toHaveProperty('server', 'redis://localhost:6379');
+          expect(redis).toHaveBeenCalledTimes(1);
           expect(redis).toHaveBeenCalledWith('redis://localhost:6379');
         });
     });
 
     test('throws if there is no redis url set', () => {
-      return createClient()
-        .catch(err => {
-          expect(err).toHaveProperty('message', 'No Redis URL set');
-        });
+      return expect(createClient()).rejects.toHaveProperty('message', 'No Redis URL set');
     });
   });
 });

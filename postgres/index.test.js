@@ -23,9 +23,6 @@ describe('postgres/index', () => {
   });
 
   test('throws if there is no postgres host set', () => {
-    return setup()
-      .catch(err => {
-        expect(err).toHaveProperty('message', 'No postgres host set');
-      });
+    return expect(setup()).rejects.toHaveProperty('message', 'No postgres host set');
   });
 });

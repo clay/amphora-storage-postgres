@@ -22,28 +22,42 @@ describe('services/setup', () => {
       });
   });
 
-  test('it logs when it cannot connect to Postgres', () => {
-    postgres.setup.mockResolvedValue(Promise.reject(new Error()));
+  test('it logs and resolves when it cannot connect to Postgres', () => {
+    postgres.setup.mockRejectedValue(new Error('no postgres'));
+    redis.createClient.mockResolvedValue({ server: 'localhost:6379' });
 
-    return setup(true)
-      .catch(() => {
-        expect(redis.createClient.mock.calls.length).toBe(1);
-        expect(postgres.setup.mock.calls.length).toBe(1);
-        expect(logger).toHaveBeenCalledTimes(2);
-      });
+    return setup(true).then(() => {
+      expect(postgres.setup.mock.calls.length).toBe(1);
+      expect(logger).toHaveBeenCalledWith('error', 'no postgres', { stack: expect.any(String) });
+    });
   });
 
-  test('it logs when it cannot connect to Redis', () => {
+  test('it logs and resolves when it cannot connect to Redis', () => {
     postgres.setup.mockResolvedValue({ server: 'localhost:5432' });
-    // not mockResolvedValue(Promise.reject(...)): that rejects right away, and when setup() doesn't call
-    // createClient (the cache is off) nothing handles it, which ends the process on Node 15+
-    redis.createClient.mockRejectedValue(new Error());
+    redis.createClient.mockRejectedValue(new Error('no redis'));
 
-    return setup()
-      .catch(() => {
-        expect(redis.createClient.mock.calls.length).toBe(1);
-        expect(postgres.setup.mock.calls.length).toBe(1);
-        expect(logger).toHaveBeenNthCalledWith(2, 'error');
-      });
+    return setup(true).then(() => {
+      expect(redis.createClient.mock.calls.length).toBe(1);
+      expect(postgres.setup.mock.calls.length).toBe(1);
+      expect(logger).toHaveBeenCalledWith('error', 'no redis', { stack: expect.any(String) });
+    });
+  });
+
+  test('it does not try Redis when the cache is off', () => {
+    postgres.setup.mockResolvedValue({ server: 'localhost:5432' });
+
+    return setup(false).then(() => {
+      expect(redis.createClient.mock.calls.length).toBe(0);
+      expect(logger).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  // postgres/index.js logs why it failed and then resolves with nothing, so setup() reads `.server` of undefined
+  test('it logs an error when Postgres setup resolves with nothing', () => {
+    postgres.setup.mockResolvedValue(undefined);
+
+    return setup(false).then(() => {
+      expect(logger).toHaveBeenCalledWith('error', expect.stringContaining('server'), { stack: expect.any(String) });
+    });
   });
 });
