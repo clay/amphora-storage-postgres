@@ -1,5 +1,6 @@
 'use strict';
 const { randomUUID } = require('crypto'),
+  { Client } = require('pg'),
   // where the services are: TEST_POSTGRES_HOST, TEST_POSTGRES_PORT and TEST_REDIS_URL point the tests at
   // other ones (a second Postgres on the same machine, say)
   { TEST_POSTGRES_HOST, TEST_POSTGRES_PORT, TEST_REDIS_URL } = process.env,
@@ -9,6 +10,24 @@ const { randomUUID } = require('crypto'),
     { cache: true, published: false },
     { cache: true, published: true }
   ];
+
+// the test creates its own database (see mockEnv) and this removes it again
+async function dropDatabase(name) {
+  const admin = new Client({
+    host: TEST_POSTGRES_HOST || 'localhost',
+    port: Number(TEST_POSTGRES_PORT || 5432),
+    user: 'postgres',
+    password: 'example',
+    database: 'postgres'
+  });
+
+  await admin.connect();
+  try {
+    await admin.query(`DROP DATABASE IF EXISTS "${name}"`);
+  } finally {
+    await admin.end();
+  }
+}
 
 function mockEnv() {
   return {
@@ -23,15 +42,25 @@ function mockEnv() {
 
 describe('integration tests', () => {
   const userEnv = process.env;
+  let used; // the modules the running test loaded: the pool and the Redis client have to be closed for Jest to end
 
   beforeEach(() => {
     jest.resetModules();
     process.env = mockEnv();
     delete process.env.NODE_ENV;
+    used = null;
   });
 
-  afterEach(() => {
+  afterEach(async () => {
+    const name = process.env.CLAY_STORAGE_POSTGRES_DB;
+
     process.env = userEnv;
+    if (used) {
+      await used.postgres.getKnexInstance().destroy();
+      if (used.redis.client) await used.redis.client.quit();
+    }
+
+    await dropDatabase(name);
   });
 
   test.each(cases)('will PUT, GET, and DEL succesfully (%p)', async (testcase) => {
@@ -42,6 +71,7 @@ describe('integration tests', () => {
       key = testcase.published ? '/_pages/foo/bar@published' : '/_pages/foo/bar',
       val = { test: true };
 
+    used = { postgres, redis };
     await db.setup(testcase.cache);
     await expect(db.put(key, val, testcase.cache)).resolves.toEqual(val);
     await expect(db.get(key, testcase.cache)).resolves.toEqual(val);
@@ -79,6 +109,8 @@ describe('integration tests', () => {
         'example.com/foo'
       ],
       batch = keys.map((k, i) => ({ key: k, value: vals[i] }));
+
+    used = { postgres, redis };
     await db.setup(testcase.cache);
     await expect(db.batch(batch, testcase.cache)).resolves.toEqual(vals);
 
