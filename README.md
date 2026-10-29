@@ -24,6 +24,10 @@ amphora({
 
 At startup time the module will try to connect to Postgres and Redis and default in a dev environment. Make sure to see the [Environment Setup](docs/environment-setup.md) document for how to configure the clients for production.
 
+## Development
+
+`npm test` lints the code and runs the unit tests. `npm run integration` starts Postgres and Redis with Docker (`tests/docker-compose.yml`), runs the integration tests against them, and stops them again. If the services run somewhere else, set `TEST_POSTGRES_HOST`, `TEST_POSTGRES_PORT` and `TEST_REDIS_URL` and run `npm run integration-ci`.
+
 ## License
 
 MIT
