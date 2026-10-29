@@ -1,5 +1,8 @@
 'use strict';
-const uuid = require('uuid'),
+const { randomUUID } = require('crypto'),
+  // where the services are: TEST_POSTGRES_HOST, TEST_POSTGRES_PORT and TEST_REDIS_URL point the tests at
+  // other ones (a second Postgres on the same machine, say)
+  { TEST_POSTGRES_HOST, TEST_POSTGRES_PORT, TEST_REDIS_URL } = process.env,
   cases = [
     { cache: false, published: false },
     { cache: false, published: true },
@@ -11,10 +14,10 @@ function mockEnv() {
   return {
     CLAY_STORAGE_POSTGRES_USER: 'postgres',
     CLAY_STORAGE_POSTGRES_PASSWORD: '',
-    CLAY_STORAGE_POSTGRES_HOST: 'localhost',
-    CLAY_STORAGE_POSTGRES_PORT: '5432',
-    CLAY_STORAGE_POSTGRES_DB: uuid.v4(),
-    CLAY_STORAGE_POSTGRES_CACHE_HOST: 'redis://localhost:6379'
+    CLAY_STORAGE_POSTGRES_HOST: TEST_POSTGRES_HOST || 'localhost',
+    CLAY_STORAGE_POSTGRES_PORT: TEST_POSTGRES_PORT || '5432',
+    CLAY_STORAGE_POSTGRES_DB: randomUUID(),
+    CLAY_STORAGE_POSTGRES_CACHE_HOST: TEST_REDIS_URL || 'redis://localhost:6379'
   };
 }
 
