@@ -23,6 +23,7 @@ describe('postgres/client', () => {
 
       return client.createDBIfNotExists().then(() => {
         expect(knex.mock.calls.length).toBe(2);
+        expect(knex.mock.calls[0][0].log).toEqual({ warn: expect.any(Function) });
         expect(raw.mock.calls.length).toBe(1);
         expect(raw.mock.calls[0][0]).toBe('CREATE DATABASE ??');
         expect(raw.mock.calls[0][1]).toEqual([POSTGRES_DB]);
@@ -44,6 +45,21 @@ describe('postgres/client', () => {
         expect(knex.mock.calls.length).toBe(1);
         expect(table.mock.calls.length).toBe(1);
         expect(table.mock.calls[0][0]).toBe('information_schema.tables');
+      });
+    });
+
+    test('knex warnings go to the log as one line, without the stack knex 3 adds', () => {
+      const first = jest.fn(() => Promise.resolve({})),
+        table = jest.fn(() => ({ first })),
+        mockLog = jest.fn();
+
+      client.setLog(mockLog);
+      knex.mockReturnValueOnce({ table });
+
+      return client.connect().then(() => {
+        knex.mock.calls[0][0].log.warn('Acquire connection error: error: database "clay" does not exist\n    at Parser.parseErrorMessage (parser.js:283:98)');
+        expect(mockLog).toHaveBeenCalledTimes(2);
+        expect(mockLog).toHaveBeenLastCalledWith('warn', 'Acquire connection error: error: database "clay" does not exist');
       });
     });
   });
