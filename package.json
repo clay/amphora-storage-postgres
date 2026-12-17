@@ -26,10 +26,10 @@
   "author": "New York Media",
   "license": "MIT",
   "dependencies": {
-    "amphora-fs": "^2.0.0",
+    "amphora-fs": "^3.0.0",
     "bluebird": "^3.7.2",
     "clay-log": "^1.6.0",
-    "clayutils": "^3.0.0",
+    "clayutils": "^4.0.0",
     "ioredis": "^4.28.5",
     "knex": "^3.3.0",
     "pg": "^8.23.1",
