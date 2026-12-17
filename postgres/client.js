@@ -20,6 +20,16 @@ const {
 var knex, log = require('../services/log').setup({ file: __filename });
 
 /**
+ * Knex 3 warns each time it cannot get a connection, with the stack of the
+ * failure, on stdout. That goes to the log as the one line it is.
+ *
+ * @param {String} message
+ */
+function logKnexWarning(message) {
+  log('warn', String(message).split('\n')[0]);
+}
+
+/**
  * Connect to the default DB and create the Clay
  * DB. Once the DB has been made the connection
  * can be killed and we can try to re-connect
@@ -38,7 +48,8 @@ function createDBIfNotExists() {
       port: POSTGRES_PORT
     },
     pool: { min: CONNECTION_POOL_MIN, max: CONNECTION_POOL_MAX },
-    acquireConnectionTimeout: CONNECTION_TIMEOUT
+    acquireConnectionTimeout: CONNECTION_TIMEOUT,
+    log: { warn: logKnexWarning }
   });
 
   // https://github.com/clay/amphora-storage-postgres/pull/7/files/16d3429767943a593ad9667b0d471fefc15088d3#diff-6a1e11a6146d3a5a01f955a44a2ac07a
@@ -67,7 +78,8 @@ function connect() {
       database: POSTGRES_DB,
       port: POSTGRES_PORT
     },
-    pool: { min: CONNECTION_POOL_MIN, max: CONNECTION_POOL_MAX }
+    pool: { min: CONNECTION_POOL_MIN, max: CONNECTION_POOL_MAX },
+    log: { warn: logKnexWarning }
   });
 
   // TODO: improve error catch! https://github.com/clay/amphora-storage-postgres/pull/7/files/16d3429767943a593ad9667b0d471fefc15088d3#diff-6a1e11a6146d3a5a01f955a44a2ac07a
@@ -92,7 +104,7 @@ function baseQuery(key) {
   if (!table) {
     const e = new Error(`Attempted to query for key ${key} without a table name`);
 
-    log('warn', e.message, { stack: e.stack, action: 'postgres-base-query' });
+    log('warn', e.message, { stack: e.stack, error: e, action: 'postgres-base-query' });
   }
 
   return schema

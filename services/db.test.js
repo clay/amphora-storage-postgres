@@ -1,11 +1,13 @@
 'use strict';
 
-const { put, get, del, batch, createReadStream } = require('./db'),
+const mockLog = jest.fn(),
+  { put, get, del, batch, createReadStream } = require('./db'),
   redis = require('../redis'),
   postgres = require('../postgres/client');
 
 jest.mock('../redis');
 jest.mock('../postgres/client');
+jest.mock('./log', () => ({ setup: () => mockLog }));
 
 describe('services/db', () => {
   const KEY = 'somekey',
@@ -95,6 +97,21 @@ describe('services/db', () => {
         expect(redis.get).toHaveBeenCalledWith(KEY);
         expect(postgres.get).toHaveBeenCalledWith(KEY);
         expect(redis.put).toHaveBeenCalledWith(KEY, JSON.stringify(VALUE));
+      });
+    });
+  });
+
+  describe('get, when the result cannot be cached', () => {
+    test('it logs why', () => {
+      const reason = new Error('redis is down');
+
+      redis.get.mockRejectedValue(new Error('not in the cache'));
+      postgres.get.mockResolvedValue(VALUE);
+      redis.put.mockRejectedValue(reason);
+
+      return get(KEY, true).then(resp => {
+        expect(resp).toEqual(VALUE);
+        expect(mockLog).toHaveBeenCalledWith('warn', `Failed to set Redis key ${KEY} after fetch from Postgres`, { error: reason });
       });
     });
   });

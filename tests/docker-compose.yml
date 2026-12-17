@@ -1,13 +1,26 @@
 ---
-version: '3'
+# the services tests/integration.test.js runs against, as the CI workflow starts them
 services:
 
   postgres:
-    image: postgres:10.6
+    image: postgres:16
+    environment:
+      # no password: the test connects as the postgres user and creates its own database
+      POSTGRES_HOST_AUTH_METHOD: trust
     ports:
       - "5432:5432"
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres"]
+      interval: 2s
+      timeout: 5s
+      retries: 15
 
   redis:
-    image: redis
+    image: redis:7
     ports:
       - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      timeout: 5s
+      retries: 15

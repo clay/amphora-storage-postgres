@@ -10,7 +10,7 @@ describe('services/list-transform-stream', () => {
     stream.push = push;
     stream.write({ id: 'foo.com/_components/bar/instances/baz', data: { foobarbaz: true }});
     expect(push.mock.calls.length).toBe(1);
-    expect(push).toBeCalledWith(JSON.stringify({foobarbaz: true, _ref: 'foo.com/_components/bar/instances/baz'}));
+    expect(push).toHaveBeenCalledWith(JSON.stringify({foobarbaz: true, _ref: 'foo.com/_components/bar/instances/baz'}));
   });
 
   test('write function pushes only a string if no data is defined', () => {
@@ -20,6 +20,6 @@ describe('services/list-transform-stream', () => {
     stream.push = push;
     stream.write({ id: 'foo.com/_components/bar/instances/baz' });
     expect(push.mock.calls.length).toBe(1);
-    expect(push).toBeCalledWith('foo.com/_components/bar/instances/baz');
+    expect(push).toHaveBeenCalledWith('foo.com/_components/bar/instances/baz');
   });
 });

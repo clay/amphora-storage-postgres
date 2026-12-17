@@ -50,8 +50,8 @@ function get(key, testCacheEnabled) {
           .then(data => {
             return redis.put(key, isUri(key) ? data : JSON.stringify(data))
               .then(() => data)
-              .catch(() => {
-                log('warn', `Failed to set Redis key ${key} after fetch from Postgres`);
+              .catch((error) => {
+                log('warn', `Failed to set Redis key ${key} after fetch from Postgres`, { error });
                 return data;
               });
           });

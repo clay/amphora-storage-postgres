@@ -27,6 +27,8 @@ var { createClient, get, put, batch, del, stubClient } = require('./index'),
     getAsync: jest.fn()
   };
 
+jest.mock('ioredis');
+
 beforeEach(() => {
   var pipelineExec = jest.fn();
 
@@ -74,27 +76,59 @@ describe('redis', () => {
     test('Rejects with a NotFoundError if there is no redis client', () => {
       stubClient();
 
-      return get('someKey')
-        .catch((err) => {
-          expect(err.name).toEqual('NotFoundError');
-        });
+      return expect(get('someKey')).rejects.toMatchObject({ name: 'NotFoundError', key: 'someKey' });
     });
 
     test('retrieves data from Redis', () => {
       CLIENT.getAsync.mockResolvedValue(JSON.stringify(FAKE_DATA));
-      return get('somekey')
+      return get('site.com/_pages/foo@published')
         .then(() => {
           expect(CLIENT.getAsync.mock.calls.length).toBe(1);
+          expect(CLIENT.getAsync).toHaveBeenCalledWith('site.com/_pages/foo@published');
         });
+    });
+
+    test.each([
+      ['non-published components', 'site.com/_components/cmpt/instances/foo'],
+      ['latest components', 'site.com/_components/cmpt/instances/foo@latest'],
+      ['non-published pages', 'site.com/_pages/foo'],
+      ['lists', 'site.com/_lists/foo'],
+      ['a key that is not a data type', 'somekey']
+    ])('does not ask Redis for %s, which it never holds', (label, key) => {
+      CLIENT.getAsync.mockResolvedValue(JSON.stringify(FAKE_DATA));
+
+      return expect(get(key)).rejects.toMatchObject({ name: 'NotFoundError', key })
+        .then(() => expect(CLIENT.getAsync.mock.calls.length).toBe(0));
+    });
+
+    test.each([
+      ['published components', 'site.com/_components/cmpt/instances/foo@published'],
+      ['uris', 'site.com/_uris/foo'],
+      ['users', 'site.com/_users/foo']
+    ])('asks Redis for %s', (label, key) => {
+      CLIENT.getAsync.mockResolvedValue(JSON.stringify(FAKE_DATA));
+
+      return get(key).then(() => expect(CLIENT.getAsync).toHaveBeenCalledWith(key));
+    });
+
+    test('still asks Redis when the key is not a string, as before', () => {
+      CLIENT.getAsync.mockResolvedValue(null);
+
+      return expect(get(123)).rejects.toMatchObject({ name: 'NotFoundError' })
+        .then(() => expect(CLIENT.getAsync).toHaveBeenCalledWith(123));
     });
 
     test('rejects with a NotFoundError if the key does not exist', () => {
       CLIENT.getAsync.mockResolvedValue(undefined);
-      return get('somekey')
-        .catch((err) => {
-          expect(CLIENT.getAsync.mock.calls.length).toBe(1);
-          expect(err.name).toEqual('NotFoundError');
-        });
+
+      return expect(get('site.com/_uris/foo')).rejects.toMatchObject({ name: 'NotFoundError', key: 'site.com/_uris/foo' })
+        .then(() => expect(CLIENT.getAsync.mock.calls.length).toBe(1));
+    });
+
+    test('rejects with a NotFoundError if the cached value is an empty string', () => {
+      CLIENT.getAsync.mockResolvedValue('');
+
+      return expect(get('site.com/_uris/foo')).rejects.toMatchObject({ name: 'NotFoundError' });
     });
   });
 
@@ -129,20 +163,16 @@ describe('redis', () => {
 
   describe('createClient', () => {
     test('creates a redis client if there is a redis url set', () => {
-      redis.createClient = jest.fn();
-      redis.createClient.mockReturnValue(CLIENT);
-
       return createClient('redis://localhost:6379')
         .then(resp => {
           expect(resp).toHaveProperty('server', 'redis://localhost:6379');
+          expect(redis).toHaveBeenCalledTimes(1);
+          expect(redis).toHaveBeenCalledWith('redis://localhost:6379');
         });
     });
 
     test('throws if there is no redis url set', () => {
-      return createClient()
-        .catch(err => {
-          expect(err).toHaveProperty('message', 'No Redis URL set');
-        });
+      return expect(createClient()).rejects.toHaveProperty('message', 'No Redis URL set');
     });
   });
 });
